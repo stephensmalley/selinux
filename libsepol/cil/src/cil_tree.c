@@ -314,6 +314,8 @@ void cil_tree_node_remove(struct cil_tree_node *node)
    extra_args:               any additional data to be passed to the helper functions
 */
 
+static unsigned maxdepth;
+
 static int cil_tree_walk_helper(
 	struct cil_tree_node *node,
 	int (*process_node)(struct cil_tree_node *node, uint32_t *finished,
@@ -331,6 +333,9 @@ static int cil_tree_walk_core(
 	void *extra_args, unsigned depth, unsigned *processed)
 {
 	int rc = SEPOL_ERR;
+
+	if (depth > maxdepth)
+		maxdepth = depth;
 
 	while (node) {
 		uint32_t finished = CIL_TREE_SKIP_NOTHING;
@@ -426,7 +431,12 @@ int cil_tree_walk(struct cil_tree_node *node,
 		  void *extra_args)
 {
 	unsigned processed = 0;
+	int rc;
 
-	return cil_tree_walk_helper(node, process_node, first_child, last_child,
-				    extra_args, 0, &processed);
+	maxdepth = 0;
+	rc = cil_tree_walk_helper(node, process_node, first_child, last_child,
+				  extra_args, 0, &processed);
+	printf("cil_tree_walk(): reached depth %u processed %u nodes\n",
+	       maxdepth, processed);
+	return rc;
 }
